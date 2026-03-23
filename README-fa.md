@@ -35,14 +35,14 @@ VayDNS یک تونل لایه برنامه است که در فضای کاربر�
 
 ### 1. ساخت
 
-``ش
-برو build -o vaydns-server ./vaydns-server
-برو build -o vaydns-client ./vaydns-client
+```sh
+go build -o vaydns-server ./vaydns-server
+go build -o vaydns-client ./vaydns-client
 ```
 
 ### 2. کلیدها را تولید کنید
 
-ش
+```sh
 ./vaydns-server -gen-key -privkey-file server.key -pubkey-file server.pub
 ```
 
@@ -50,45 +50,45 @@ VayDNS یک تونل لایه برنامه است که در فضای کاربر�
 
 ### 3. سرور را اجرا کنید
 
-ش
+```sh
 ./vaydns-server -udp :5300 -privkey-file server.key \
   -domain t.example.com -upstream 127.0.0.1:8000
 ```
 
 شما همچنین به چیزی نیاز دارید که سرور به آن فوروارد کند (پراکسی، SSH و غیره). برای آزمایش، از شنونده Ncat استفاده کنید:
 
-ش
+```sh
 ncat -l -k -v 127.0.0.1 8000
 ```
 
 ### 4. کلاینت را اجرا کنید
 
-یک حل کننده عمومی را انتخاب کنید. لیست حل‌کننده‌های DoH: [curl wiki](https://github.com/curl/curl/wiki/DNS-over-HTTPS#publicly-available-servers). حل‌کننده‌های DoT: [dnsprivacy.org](https://dnsprivacy.org/wiki/display/DP/DNS+Privacy+Public+Resolvers#DNSPrivacyPublicResolvers-DNS-over-TLS%28DoT%29)، [dnsencryption.info](https://dnsencryption19-info).
+یک حل کننده عمومی را انتخاب کنید. لیست حل‌کننده‌های DoH: [curl wiki](https://github.com/curl/curl/wiki/DNS-over-HTTPS#publicly-available-servers). حل‌کننده‌های DoT: [dnsprivacy.org](https://dnsprivacy.org/wiki/display/DP/DNS+Privacy+Public+Resolvers#DNSPrivacyPublicResolvers-DNS-over-TLS%28DoT%29)، [dnsencryption.info](https://dnsencryption.info/imc19-doe.html).
 
 استفاده از UDP متن ساده (بدون پنهان کاری):
 
-``ش
+```sh
 ./vaydns-client -udp 8.8.8.8:53 \
   -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:7000
 ```
 
 استفاده از DoH:
 
-``ش
+```sh
 ./vaydns-client -doh https://doh.example/dns-query \
   -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:7000
 ```
 
 استفاده از DoT:
 
-``ش
+```sh
 ./vaydns-client -dot dot.example:853 \
   -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:7000
 ```
 
 ### 5. تست کنید
 
-ش
+```sh
 ncat -v 127.0.0.1 7000
 ```
 
@@ -112,7 +112,7 @@ ncat -v 127.0.0.1 7000
 
 سرور نیاز به دریافت DNS در پورت 53 دارد.
 
-``ش
+```sh
 sudo iptables -I INPUT -p udp --dport 5300 -j ACCEPT
 sudo iptables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-ports 5300
 sudo ip6tables -I INPUT -p udp --dport 5300 -j ACCEPT
@@ -126,18 +126,18 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 | پرچم | توضیحات | پیش فرض |
 | -------------------- | ------------------------------------------ | ---------- |
 | `-udp ADDR` | آدرس گوش دادن UDP DNS | (الزامی) |
-| "-نام دامنه" | دامنه تونل | (الزامی) |
+| `-domain NAME` | دامنه تونل | (الزامی) |
 | `-upstream ADDR` | جریان های تونل را به این آدرس TCP ارسال کنید | (الزامی) |
 | `-privkey-file PATH` | فایل کلید خصوصی سرور | — |
 | `-privkey HEX` | کلید خصوصی سرور به صورت رشته هگزا | — |
 | `-gen-key` | یک جفت کلید جدید ایجاد کنید و از | خارج شوید — |
 | `-mtu N` | حداکثر اندازه محموله UDP برای پاسخ ها | `1232` |
-| `-زمان بیکار D` | پایان زمان بیکاری جلسه (باید مطابق با مشتری باشد) | '10s' |
+| `-idle-timeout D` | پایان زمان بیکاری جلسه (باید مطابق با مشتری باشد) | `10s` |
 | `-keepalive D` | فاصله پینگ Keepalive (باید با مشتری مطابقت داشته باشد، باید < idle-timeout باشد) | `2s` |
-| `-ADDR بازگشتی` | نقطه پایانی UDP برای ارسال بسته های غیر DNS به (مثلاً `127.0.0.1:8888`) | — |
-| `-dnstt-compat` | از قالب اصلی سیم dnstt (8 بایت ClientID، پیشوندهای padding) استفاده کنید. همچنین «-idle-timeout» را روی 2 متر و «-keepalive» را روی 10 ثانیه تنظیم می‌کند، مگر اینکه صریحاً لغو شود. | "نادرست" |
-| `-client-size N` | اندازه ClientID بر حسب بایت (زمانی که «-dnstt-compat» تنظیم شود نادیده گرفته می شود) | `2` |
-| `-log-level LEVEL` | سطح گزارش: اشکال زدایی، اطلاعات، هشدار، خطا | "هشدار" |
+| `-fallback ADDR` | نقطه پایانی UDP برای ارسال بسته های غیر DNS به (مثلاً `127.0.0.1:8888`) | — |
+| `-dnstt-compat` | از قالب اصلی سیم dnstt (8 بایت ClientID، پیشوندهای padding) استفاده کنید. همچنین «-idle-timeout» را روی 2 متر و «-keepalive» را روی 10 ثانیه تنظیم می‌کند، مگر اینکه صریحاً لغو شود. | `false` |
+| `-clientid-size N` | اندازه ClientID بر حسب بایت (زمانی که «-dnstt-compat» تنظیم شود نادیده گرفته می شود) | `2` |
+| `-log-level LEVEL` | سطح گزارش: اشکال زدایی، اطلاعات، هشدار، خطا | `warning` |
 
 ### پرچم های مشتری
 
@@ -153,7 +153,7 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 
 | پرچم | توضیحات |
 | ------------------- | ------------------------------------------------------------- |
-| "-نام دامنه" | دامنه تونل |
+| `-domain NAME` | دامنه تونل |
 | `-listen ADDR` | آدرس گوش دادن TCP محلی |
 | `-pubkey-file PATH` | فایل کلید عمومی سرور |
 | `-pubkey HEX` | کلید عمومی سرور به عنوان رشته هگزا (جایگزین «-pubkey-file») |
@@ -162,13 +162,13 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 
 | پرچم | توضیحات | پیش فرض |
 | --------------------------- | ------------------------------------------------- | ------- |
-| `-زمان بیکار D` | پایان زمان بیکاری جلسه (باید با سرور مطابقت داشته باشد) | '10s' |
+| `-idle-timeout D` | پایان زمان بیکاری جلسه (باید با سرور مطابقت داشته باشد) | `10s` |
 | `-keepalive D` | فاصله پینگ Keepalive (باید با سرور مطابقت داشته باشد، باید < idle-timeout باشد) | `2s` |
 | `-max-streams N` | حداکثر جریان همزمان در هر جلسه (0 = نامحدود) | `256` |
-| `-open-stream-timeout D` | مهلت زمانی برای باز کردن یک جریان smux | '10s' |
-| `-reconnect-min-D` | تاخیر اولیه برای اتصال مجدد جلسه | `1s` |
-| `-reconnect-max D` | حداکثر تأخیر برگشت (باید >= اتصال مجدد-دقیقه) | دهه 30 |
-| `-sesion-check-interval D` | هر چند وقت یکبار بررسی شود که آیا جلسه زنده است (باید کوتاهتر از زمان بیکاری باشد) | `500ms` |
+| `-open-stream-timeout D` | مهلت زمانی برای باز کردن یک جریان smux | `10s` |
+| `-reconnect-min D` | تاخیر اولیه برای اتصال مجدد جلسه | `1s` |
+| `-reconnect-max D` | حداکثر تأخیر برگشت (باید >= reconnect-min) | `30s` |
+| `-session-check-interval D` | هر چند وقت یکبار بررسی شود که آیا جلسه زنده است (باید کوتاهتر از زمان بیکاری باشد) | `500ms` |
 
 > **توجه:** "زمان بیکار" و "keepalive" باید در هر دو سرویس گیرنده و سرور روی مقادیر یکسانی تنظیم شوند - مقادیر ناهماهنگ باعث می شود یک طرف جلسه را قبل از اینکه طرف دیگر تشخیص دهد آن را ببندد. «keepalive» را بسیار زیر «بی‌کار» نگه دارید (نسبت 5 برابر پیش‌فرض اجازه می‌دهد تا 5 بار پینگ قبل از مهلت زمانی انجام شود).
 
@@ -180,8 +180,8 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 | -------------------- | ------------------------------------------------------------------------- ------------------------------------------------------------------------- | ------- |
 | `-udp-workers N` | گوروتین های کارگر UDP همزمان | `100` |
 | `-udp-timeout D` | مهلت زمانی پاسخ هر پرس و جو - کل زمانی که یک کارگر منتظر یک پاسخ معتبر (NOERROR) است. پاسخ های جعلی نادیده گرفته می شوند اما از این بودجه زمان می برند. | `400ms` |
-| `-udp-socket-shared` | استفاده از یک سوکت UDP مشترک به جای سوکت های هر پرس و جو | "نادرست" |
-| `-udp-accept-errors` | به جای حذف پاسخ های خطای DNS (SERVFAIL، NXDOMAIN) به عنوان جعلی | "نادرست" |
+| `-udp-shared-socket` | استفاده از یک سوکت UDP مشترک به جای سوکت های هر پرس و جو | `false` |
+| `-udp-accept-errors` | به جای حذف پاسخ های خطای DNS (SERVFAIL، NXDOMAIN) به عنوان جعلی | `false` |
 
 #### محدودیت های QNAME
 
@@ -190,7 +190,7 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 | پرچم | توضیحات | پیش فرض |
 | ------------------- | ------------------------------------------------------------------------ | ------- |
 | `-max-qname-len N` | حداکثر طول کل QNAME در قالب سیم (0 = RFC 1035 حداکثر از 253) | `101` |
-| "-max-num-labels N" | حداکثر برچسب داده قبل از دامنه تونل (0 = نامحدود، 1 = بیشتر DNS مانند) | `0` |
+| `-max-num-labels N` | حداکثر برچسب داده قبل از دامنه تونل (0 = نامحدود، 1 = بیشتر DNS مانند) | `0` |
 
 اینها توان عملیاتی بالادست را کاهش می دهند اما سازگاری را بهبود می بخشند. حداقل MTU موثر 50 بایت است – کمتر از آن کلاینت با خطا خارج می شود.
 
@@ -207,18 +207,18 @@ sudo ip6tables -t nat -I PREROUTING -i eth0 -p udp --dport 53 -j REDIRECT --to-p
 | پرچم | توضیحات | پیش فرض |
 | ------------------ | --------------------------------------------------------- | --------------- |
 | `-rps N` | محدود کردن نرخ درخواست های DNS خروجی در ثانیه (0 = نامحدود). از یک سطل توکن با ظرفیت انفجار 1 ثانیه استفاده می کند. | `0` |
-| `-dnstt-compat` | از قالب اصلی سیم dnstt (8 بایت ClientID، پیشوندهای padding) استفاده کنید. «-max-qname-len» را روی 253 تنظیم می‌کند مگر اینکه صریحاً لغو شود. | "نادرست" |
-| `-client-size N` | اندازه ClientID بر حسب بایت (زمانی که «-dnstt-compat» تنظیم شود نادیده گرفته می شود) | `2` |
+| `-dnstt-compat` | از قالب اصلی سیم dnstt (8 بایت ClientID، پیشوندهای padding) استفاده کنید. «-max-qname-len» را روی 253 تنظیم می‌کند مگر اینکه صریحاً لغو شود. | `false` |
+| `-clientid-size N` | اندازه ClientID بر حسب بایت (زمانی که «-dnstt-compat» تنظیم شود نادیده گرفته می شود) | `2` |
 | `-utls SPEC` | توزیع اثر انگشت TLS (به زیر مراجعه کنید) | تصادفی وزن دار |
-| `-log-level LEVEL` | سطح گزارش: اشکال زدایی، اطلاعات، هشدار، خطا | "هشدار" |
+| `-log-level LEVEL` | سطح گزارش: اشکال زدایی، اطلاعات، هشدار، خطا | `warning` |
 
 ### اثر انگشت TLS (مشتری)
 
 مشتری از [uTLS](https://github.com/refraction-networking/utls) برای پنهان کردن اثر انگشت TLS خود استفاده می کند. پرچم «-utls» فهرستی از اثرانگشت جدا شده با کاما را می‌پذیرد که به‌صورت اختیاری وزن داده می‌شود:
 
-``ش
+```sh
 ./vaydns-client -utls '3*Firefox,2*Chrome,1*iOS' ...
-./vaydns-client -utls فایرفاکس ...
+./vaydns-client -utls Firefox ...
 ./vaydns-client -utls random ... # اثر انگشت کاملا تصادفی
 ./vaydns-client -utls none ... # Native Go TLS (کمتر مخفیانه، سازگارتر)
 ```
@@ -233,10 +233,10 @@ VayDNS فقط یک تونل است – آن را با یک سرور پروکسی
 
 > پروکسی Ncat برای استفاده توسط مشتریان نامعتبر در نظر گرفته نشده است - مانع از اتصال آنها به پورت های لوکال هاست در سرور نمی شود.
 
-``ش
+```sh
 # سرور
-ncat -l -k -- نوع پروکسی http 127.0.0.1 8000
-./vaydns-server -udp:5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:8000
+ncat -l -k --proxy-type http 127.0.0.1 8000
+./vaydns-server -udp :5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:8000
 
 # مشتری
 ./vaydns-client -doh https://doh.example/dns-query -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:7000
@@ -247,10 +247,10 @@ curl --proxy http://127.0.0.1:7000/ https://wtfismyip.com/text
 
 SOCKS سمت سرور (قابل دسترسی برای هر کسی که به تونل دسترسی دارد):
 
-``ش
+```sh
 # سرور
 ssh -N -D 127.0.0.1:8000 -o NoHostAuthenticationForLocalhost=yes 127.0.0.1
-./vaydns-server -udp:5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:8000
+./vaydns-server -udp :5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:8000
 
 # مشتری
 ./vaydns-client -doh https://doh.example/dns-query -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:7000
@@ -259,9 +259,9 @@ curl --proxy socks5h://127.0.0.1:7000/ https://wtfismyip.com/text
 
 جوراب های سمت مشتری (خصوصی، SSH از طریق تونل). مطمئن شوید که «AllowTcpForwarding yes» (پیش‌فرض) در sshd_config تنظیم شده است. گزینه HostKeyAlias به SSH اجازه می دهد تا کلید میزبان را هنگام اتصال از طریق تونل تأیید کند:
 
-``ش
+```sh
 # سرور - مستقیماً به SSH ارسال کنید
-./vaydns-server -udp:5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:22
+./vaydns-server -udp :5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:22
 
 # مشتری - SSH را تونل کنید، سپس SOCKS از طریق SSH
 ./vaydns-client -doh https://doh.example/dns-query -pubkey-file server.pub -domain t.example.com -listen 127.0.0.1:8000
@@ -271,7 +271,7 @@ curl --proxy socks5h://127.0.0.1:7000/ https://wtfismyip.com/text
 
 ### پل تور
 
-``ش
+```sh
 # سرور (ORPort 9001)
 ./vaydns-server -udp :5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:9001
 
@@ -310,13 +310,13 @@ DoH / DoT / UDP
 
 کلیدهای فایل ها را تولید و ذخیره کنید:
 
-``ش
+```sh
 ./vaydns-server -gen-key -privkey-file server.key -pubkey-file server.pub
 ```
 
 یا به طور مستقیم از رشته های شش گوش استفاده کنید:
 
-``ش
+```sh
 ./vaydns-server -gen-key
 # privkey 0123456789abcdef...
 # pubkey 0000111122223333...
@@ -340,7 +340,7 @@ DoH/DoT ترافیک تونل را از ناظران شبکه محلی پنها�
 
 بار پایین دستی (سرور → مشتری) به اندازه پاسخ UDP بستگی دارد. پرچم `-mtu` در سرور حداکثر بار UDP را کنترل می کند:
 
-``ش
+```sh
 ./vaydns-server -mtu 512 -udp :5300 -privkey-file server.key -domain t.example.com -upstream 127.0.0.1:8000
 ```
 
@@ -354,7 +354,7 @@ DoH/DoT ترافیک تونل را از ناظران شبکه محلی پنها�
 
 به طور پیش‌فرض، VayDNS از پروتکل سیم نازک‌تری نسبت به dnstt استفاده می‌کند (2 بایت ClientID، بدون padding). پرچم «-dnstt-compat» فرمت اصلی dnstt را هم در کلاینت و هم در سرور بازیابی می‌کند و امکان همکاری با باینری‌های dnstt بالادستی را فراهم می‌کند.
 
-``ش
+```sh
 # سرور VayDNS اتصالات را از کلاینت های اصلی dnstt می پذیرد
 ./vaydns-server -udp :5300 -dnstt-compat -privkey-file server.key \
   -domain t.example.com -upstream 127.0.0.1:8000
@@ -375,8 +375,8 @@ DoH/DoT ترافیک تونل را از ناظران شبکه محلی پنها�
 | تنظیم | پیش فرض VayDNS | با `-dnstt-compat` | اعمال می شود برای |
 | ------- | -------------- | -------------------- | ---------- |
 | `-max-qname-len` | `101` | `253` | مشتری |
-| `-زمان بیکار` | '10s' | `2 متر` | مشتری و سرور |
-| `-keepalive` | `2s` | '10s' | مشتری و سرور |
+| `-idle-timeout` | `10s` | `2m` | مشتری و سرور |
+| `-keepalive` | `2s` | `10s` | مشتری و سرور |
 
 هر سه را می‌توان به‌صراحت لغو کرد، حتی زمانی که «-dnstt-compat» تنظیم شده باشد - پرچم فقط پیش‌فرض‌ها را تغییر می‌دهد، اما مقادیر را قفل نمی‌کند. به عنوان مثال، «-dnstt-compat -idle-timeout 30s» از قالب سیم dnstt با مهلت زمانی بیکار 30 ثانیه ای استفاده می کند.
 
@@ -395,7 +395,7 @@ DoH/DoT ترافیک تونل را از ناظران شبکه محلی پنها�
 
 آزمایش‌های انتها به انتها پشته کامل تونل را در کانتینرهای Docker اجرا می‌کنند. به داکر نیاز دارد.
 
-``ش
+```sh
 # تمام تست ها را اجرا کنید
 bash e2e/run-test.sh
 
