@@ -257,7 +257,7 @@ func (c *DNSPacketConn) recvLoop(transport net.PacketConn) error {
 		var buf [4096]byte
 		n, addr, err := transport.ReadFrom(buf[:])
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Temporary() {
+			if err, ok := err.(net.Error); ok && err.Timeout() {
 				log.Warnf("ReadFrom temporary error: %v", err)
 				continue
 			}
@@ -388,7 +388,7 @@ func (c *DNSPacketConn) send(transport net.PacketConn, p []byte, addr net.Addr) 
 					return fmt.Errorf("too long")
 				}
 				buf.WriteByte(224 + 3)
-				io.CopyN(&buf, rand.Reader, 3)
+				_, _ = io.CopyN(&buf, rand.Reader, 3)
 			} else {
 				if len(p) > c.wireConfig.MaxDataLen() {
 					return fmt.Errorf("too long")
@@ -400,10 +400,10 @@ func (c *DNSPacketConn) send(transport net.PacketConn, p []byte, addr net.Addr) 
 			if c.wireConfig.IsDnstt() {
 				// dnstt poll: [ClientID][PaddingPrefix:224+8][Padding:8]
 				buf.WriteByte(224 + 8)
-				io.CopyN(&buf, rand.Reader, 8)
+				_, _ = io.CopyN(&buf, rand.Reader, 8)
 			} else {
 				// vaydns poll: [ClientID][Nonce:4]
-				io.CopyN(&buf, rand.Reader, pollNonceLen)
+				_, _ = io.CopyN(&buf, rand.Reader, pollNonceLen)
 			}
 		}
 		decoded = buf.Bytes()
@@ -424,7 +424,7 @@ func (c *DNSPacketConn) send(transport net.PacketConn, p []byte, addr net.Addr) 
 	}
 
 	var id uint16
-	binary.Read(rand.Reader, binary.BigEndian, &id)
+	_ = binary.Read(rand.Reader, binary.BigEndian, &id)
 	query := &dns.Message{
 		ID:    id,
 		Flags: 0x0100, // QR = 0, RD = 1

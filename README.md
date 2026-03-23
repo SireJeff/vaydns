@@ -1,3 +1,5 @@
+[فارسی](README-fa.md) | [English](README.md)
+
 # VayDNS
 
 Userspace DNS tunnel with support for DoH, DoT, and plaintext UDP.

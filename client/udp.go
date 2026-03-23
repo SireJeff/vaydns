@@ -76,7 +76,7 @@ func (c *UDPPacketConn) sendRecv(p []byte) {
 		return
 	}
 
-	conn.SetReadDeadline(time.Now().Add(c.responseTimeout))
+	_ = conn.SetReadDeadline(time.Now().Add(c.responseTimeout))
 
 	var buf [4096]byte
 	for {

@@ -65,11 +65,11 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/jellydator/ttlcache/v3"
-	"github.com/xtaci/kcp-go/v5"
-	"github.com/xtaci/smux"
 	"github.com/net2share/vaydns/dns"
 	"github.com/net2share/vaydns/noise"
 	"github.com/net2share/vaydns/turbotunnel"
+	"github.com/xtaci/kcp-go/v5"
+	"github.com/xtaci/smux"
 )
 
 const (
@@ -242,7 +242,7 @@ func handleStream(stream *smux.Stream, upstream string, conv uint32) error {
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("stream %08x:%d copy stream←upstream: %v", conv, stream.ID(), err)
 		}
-		upstreamTCPConn.CloseRead()
+		_ = upstreamTCPConn.CloseRead()
 		stream.Close()
 	}()
 	go func() {
@@ -255,7 +255,7 @@ func handleStream(stream *smux.Stream, upstream string, conv uint32) error {
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("stream %08x:%d copy upstream←stream: %v", conv, stream.ID(), err)
 		}
-		upstreamTCPConn.CloseWrite()
+		_ = upstreamTCPConn.CloseWrite()
 	}()
 	wg.Wait()
 
@@ -286,9 +286,6 @@ func acceptStreams(conn *kcp.UDPSession, privkey []byte, upstream string, idleTi
 	for {
 		stream, err := sess.AcceptStream()
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Temporary() {
-				continue
-			}
 			return err
 		}
 		log.Infof("stream %08x:%d ready", conn.GetConv(), stream.ID())
@@ -311,9 +308,6 @@ func acceptSessions(ln *kcp.Listener, privkey []byte, mtu int, upstream string, 
 	for {
 		conn, err := ln.AcceptKCP()
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Temporary() {
-				continue
-			}
 			return err
 		}
 		log.Infof("session %08x ready", conn.GetConv())
@@ -675,8 +669,8 @@ func recvLoop(domain dns.Name, dnsConn net.PacketConn, ttConn *turbotunnel.Queue
 		var buf [4096]byte
 		n, addr, err := dnsConn.ReadFrom(buf[:])
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Temporary() {
-				log.Warnf("ReadFrom temporary error: %v", err)
+			if nerr, ok := err.(net.Error); ok && (nerr.Temporary() || nerr.Timeout()) {
+				log.Warnf("ReadFrom transient error: %v", err)
 				continue
 			}
 			return err
@@ -830,7 +824,7 @@ func sendLoop(dnsConn net.PacketConn, ttConn *turbotunnel.QueuePacketConn, ch <-
 				if int(uint16(len(p))) != len(p) {
 					panic(len(p))
 				}
-				binary.Write(&payload, binary.BigEndian, uint16(len(p)))
+				_ = binary.Write(&payload, binary.BigEndian, uint16(len(p)))
 				payload.Write(p)
 			}
 			timer.Stop()
@@ -857,7 +851,7 @@ func sendLoop(dnsConn net.PacketConn, ttConn *turbotunnel.QueuePacketConn, ch <-
 			if errors.Is(err, net.ErrClosed) {
 				return err
 			}
-			if err, ok := err.(net.Error); ok && err.Temporary() {
+			if err, ok := err.(net.Error); ok && err.Timeout() {
 				log.Warnf("WriteTo temporary error: %v", err)
 			} else {
 				log.Warnf("WriteTo error: %v", err)
