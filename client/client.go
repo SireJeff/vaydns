@@ -349,7 +349,7 @@ func (t *Tunnel) InitiateKCPConn(mtu int) error {
 		return fmt.Errorf("opening KCP conn: %v", err)
 	}
 	log.Infof("session %08x ready", conn.GetConv())
-	// conn.SetStreamMode(true)
+	conn.SetStreamMode(true)
 	conn.SetNoDelay(0, 0, 0, 1)
 	conn.SetWindowSize(turbotunnel.QueueSize/2, turbotunnel.QueueSize/2)
 	if rc := conn.SetMtu(mtu); !rc {
@@ -601,7 +601,7 @@ func (t *Tunnel) createSession(mtu int) (*kcp.UDPSession, *smux.Session, error) 
 		return nil, nil, fmt.Errorf("opening KCP conn: %v", err)
 	}
 	log.Infof("session %08x ready", conn.GetConv())
-	// conn.SetStreamMode(true)
+	conn.SetStreamMode(true)
 	conn.SetNoDelay(0, 0, 0, 1)
 	conn.SetWindowSize(turbotunnel.QueueSize/2, turbotunnel.QueueSize/2)
 	if rc := conn.SetMtu(mtu); !rc {

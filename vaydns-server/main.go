@@ -286,9 +286,6 @@ func acceptStreams(conn *kcp.UDPSession, privkey []byte, upstream string, idleTi
 	for {
 		stream, err := sess.AcceptStream()
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Timeout() {
-				continue
-			}
 			return err
 		}
 		log.Infof("stream %08x:%d ready", conn.GetConv(), stream.ID())
@@ -311,14 +308,11 @@ func acceptSessions(ln *kcp.Listener, privkey []byte, mtu int, upstream string, 
 	for {
 		conn, err := ln.AcceptKCP()
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Timeout() {
-				continue
-			}
 			return err
 		}
 		log.Infof("session %08x ready", conn.GetConv())
 		// Permit coalescing the payloads of consecutive sends.
-		// conn.SetStreamMode(true)
+		conn.SetStreamMode(true)
 		// Disable the dynamic congestion window (limit only by the
 		// maximum of local and remote static windows).
 		conn.SetNoDelay(
@@ -675,8 +669,8 @@ func recvLoop(domain dns.Name, dnsConn net.PacketConn, ttConn *turbotunnel.Queue
 		var buf [4096]byte
 		n, addr, err := dnsConn.ReadFrom(buf[:])
 		if err != nil {
-			if err, ok := err.(net.Error); ok && err.Timeout() {
-				log.Warnf("ReadFrom temporary error: %v", err)
+			if nerr, ok := err.(net.Error); ok && (nerr.Temporary() || nerr.Timeout()) {
+				log.Warnf("ReadFrom transient error: %v", err)
 				continue
 			}
 			return err
