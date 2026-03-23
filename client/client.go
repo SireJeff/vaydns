@@ -30,13 +30,13 @@ import (
 	"syscall"
 	"time"
 
-	log "github.com/sirupsen/logrus"
-	utls "github.com/refraction-networking/utls"
-	"github.com/xtaci/kcp-go/v5"
-	"github.com/xtaci/smux"
 	"github.com/net2share/vaydns/dns"
 	"github.com/net2share/vaydns/noise"
 	"github.com/net2share/vaydns/turbotunnel"
+	utls "github.com/refraction-networking/utls"
+	log "github.com/sirupsen/logrus"
+	"github.com/xtaci/kcp-go/v5"
+	"github.com/xtaci/smux"
 )
 
 // Default timeouts for VayDNS mode.
@@ -49,7 +49,7 @@ const (
 	DefaultSessionCheckInterval = 500 * time.Millisecond
 	DefaultUDPResponseTimeout   = 400 * time.Millisecond
 	DefaultUDPWorkers           = 100
-	DefaultMaxStreams            = 256
+	DefaultMaxStreams           = 256
 )
 
 // Default timeouts for dnstt compatibility mode.
@@ -183,7 +183,7 @@ type Tunnel struct {
 	IdleTimeout          time.Duration // default: 10s (2m with DnsttCompat)
 	KeepAlive            time.Duration // default: 2s (10s with DnsttCompat)
 	OpenStreamTimeout    time.Duration // default: 10s
-	MaxStreams            int           // default: 256 (0 = unlimited)
+	MaxStreams           int           // default: 256 (0 = unlimited)
 	ReconnectMinDelay    time.Duration // default: 1s
 	ReconnectMaxDelay    time.Duration // default: 30s
 	SessionCheckInterval time.Duration // default: 500ms
@@ -349,7 +349,7 @@ func (t *Tunnel) InitiateKCPConn(mtu int) error {
 		return fmt.Errorf("opening KCP conn: %v", err)
 	}
 	log.Infof("session %08x ready", conn.GetConv())
-	conn.SetStreamMode(true)
+	// conn.SetStreamMode(true)
 	conn.SetNoDelay(0, 0, 0, 1)
 	conn.SetWindowSize(turbotunnel.QueueSize/2, turbotunnel.QueueSize/2)
 	if rc := conn.SetMtu(mtu); !rc {
@@ -442,7 +442,7 @@ func (t *Tunnel) Handle(lconn *net.TCPConn) error {
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("copy stream←local: %v", err)
 		}
-		lconn.CloseRead()
+		_ = lconn.CloseRead()
 		stream.Close()
 	}()
 	go func() {
@@ -454,7 +454,7 @@ func (t *Tunnel) Handle(lconn *net.TCPConn) error {
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("copy local←stream: %v", err)
 		}
-		lconn.CloseWrite()
+		_ = lconn.CloseWrite()
 	}()
 	wg.Wait()
 
@@ -545,7 +545,7 @@ func (t *Tunnel) ListenAndServe(listenAddr string) error {
 
 		sessionAlive := true
 		for sessionAlive {
-			ln.SetDeadline(time.Now().Add(t.SessionCheckInterval))
+			_ = ln.SetDeadline(time.Now().Add(t.SessionCheckInterval))
 			local, err := ln.Accept()
 			if err != nil {
 				if ne, ok := err.(net.Error); ok && ne.Timeout() {
@@ -601,7 +601,7 @@ func (t *Tunnel) createSession(mtu int) (*kcp.UDPSession, *smux.Session, error) 
 		return nil, nil, fmt.Errorf("opening KCP conn: %v", err)
 	}
 	log.Infof("session %08x ready", conn.GetConv())
-	conn.SetStreamMode(true)
+	// conn.SetStreamMode(true)
 	conn.SetNoDelay(0, 0, 0, 1)
 	conn.SetWindowSize(turbotunnel.QueueSize/2, turbotunnel.QueueSize/2)
 	if rc := conn.SetMtu(mtu); !rc {
@@ -675,7 +675,7 @@ func (t *Tunnel) handleConn(local *net.TCPConn, sess *smux.Session, conv uint32)
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("stream %08x:%d copy stream←local: %v", conv, stream.ID(), err)
 		}
-		local.CloseRead()
+		_ = local.CloseRead()
 		stream.Close()
 	}()
 	go func() {
@@ -687,7 +687,7 @@ func (t *Tunnel) handleConn(local *net.TCPConn, sess *smux.Session, conv uint32)
 		if err != nil && !errors.Is(err, io.ErrClosedPipe) {
 			log.Warnf("stream %08x:%d copy local←stream: %v", conv, stream.ID(), err)
 		}
-		local.CloseWrite()
+		_ = local.CloseWrite()
 	}()
 	wg.Wait()
 

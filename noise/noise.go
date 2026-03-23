@@ -72,22 +72,26 @@ func newSocket(rwc io.ReadWriteCloser, recvCipher, sendCipher *noise.CipherState
 	pr, pw := io.Pipe()
 	// This loop calls readMessage, decrypts the messages, and feeds them
 	// into recvPipe where they will be returned from Read.
-	go func() (err error) {
+	go func() {
+		var err error
 		defer func() {
-			pw.CloseWithError(err)
+			_ = pw.CloseWithError(err)
 		}()
 		for {
-			msg, err := readMessage(rwc)
-			if err != nil {
-				return err
+			msg, err2 := readMessage(rwc)
+			if err2 != nil {
+				err = err2
+				return
 			}
-			p, err := recvCipher.Decrypt(nil, nil, msg)
-			if err != nil {
-				return err
+			p, err3 := recvCipher.Decrypt(nil, nil, msg)
+			if err3 != nil {
+				err = err3
+				return
 			}
-			_, err = pw.Write(p)
-			if err != nil {
-				return err
+			_, err4 := pw.Write(p)
+			if err4 != nil {
+				err = err4
+				return
 			}
 		}
 	}()

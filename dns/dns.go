@@ -430,7 +430,7 @@ func (builder *messageBuilder) WriteName(name Name) {
 		// Has this suffix already been encoded in the message?
 		if ptr, ok := builder.nameCache[name[i:].String()]; ok && ptr&0x3fff == ptr {
 			// If so, we can write a compression pointer.
-			binary.Write(&builder.w, binary.BigEndian, uint16(0xc000|ptr))
+			_ = binary.Write(&builder.w, binary.BigEndian, uint16(0xc000|ptr))
 			return
 		}
 		// Not cached; we must encode this label verbatim. Store a cache
@@ -451,8 +451,8 @@ func (builder *messageBuilder) WriteName(name Name) {
 func (builder *messageBuilder) WriteQuestion(question *Question) {
 	// https://tools.ietf.org/html/rfc1035#section-4.1.2
 	builder.WriteName(question.Name)
-	binary.Write(&builder.w, binary.BigEndian, question.Type)
-	binary.Write(&builder.w, binary.BigEndian, question.Class)
+	_ = binary.Write(&builder.w, binary.BigEndian, question.Type)
+	_ = binary.Write(&builder.w, binary.BigEndian, question.Class)
 }
 
 // WriteRR appends a resource record to the in-progress messageBuilder. It
@@ -460,14 +460,14 @@ func (builder *messageBuilder) WriteQuestion(question *Question) {
 func (builder *messageBuilder) WriteRR(rr *RR) error {
 	// https://tools.ietf.org/html/rfc1035#section-4.1.3
 	builder.WriteName(rr.Name)
-	binary.Write(&builder.w, binary.BigEndian, rr.Type)
-	binary.Write(&builder.w, binary.BigEndian, rr.Class)
-	binary.Write(&builder.w, binary.BigEndian, rr.TTL)
+	_ = binary.Write(&builder.w, binary.BigEndian, rr.Type)
+	_ = binary.Write(&builder.w, binary.BigEndian, rr.Class)
+	_ = binary.Write(&builder.w, binary.BigEndian, rr.TTL)
 	rdLength := uint16(len(rr.Data))
 	if int(rdLength) != len(rr.Data) {
 		return ErrIntegerOverflow
 	}
-	binary.Write(&builder.w, binary.BigEndian, rdLength)
+	_ = binary.Write(&builder.w, binary.BigEndian, rdLength)
 	builder.w.Write(rr.Data)
 	return nil
 }
@@ -479,8 +479,8 @@ func (builder *messageBuilder) WriteRR(rr *RR) error {
 func (builder *messageBuilder) WriteMessage(message *Message) error {
 	// Header section
 	// https://tools.ietf.org/html/rfc1035#section-4.1.1
-	binary.Write(&builder.w, binary.BigEndian, message.ID)
-	binary.Write(&builder.w, binary.BigEndian, message.Flags)
+	_ = binary.Write(&builder.w, binary.BigEndian, message.ID)
+	_ = binary.Write(&builder.w, binary.BigEndian, message.Flags)
 	for _, count := range []int{
 		len(message.Question),
 		len(message.Answer),
@@ -491,7 +491,7 @@ func (builder *messageBuilder) WriteMessage(message *Message) error {
 		if int(count16) != count {
 			return ErrIntegerOverflow
 		}
-		binary.Write(&builder.w, binary.BigEndian, count16)
+		_ = binary.Write(&builder.w, binary.BigEndian, count16)
 	}
 
 	// Question section
